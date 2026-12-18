@@ -9,6 +9,14 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=Onest:wght@400;500;600&display=swap" rel="stylesheet">
 
+    {{-- Efek animasi (anime.js + konser-fx.js). Kalau JS gagal dimuat, semua konten tetap tampil. --}}
+    <script>
+        document.documentElement.classList.add('js');
+        setTimeout(function () { if (!window.__konserFx) document.documentElement.classList.remove('js'); }, 2500);
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/animejs@4.5.0/dist/bundles/anime.umd.min.js" defer></script>
+    <script src="{{ asset('js/konser-fx.js') }}" defer></script>
+
     <style>
         /* ---------- Warna & font (ganti di sini kalau mau ubah tema) ---------- */
         :root {
@@ -35,10 +43,10 @@
             font-size: 16px;
             line-height: 1.5;
             color: var(--paper);
-            background-color: var(--night);
-            /* langit senja */
-            background-image: linear-gradient(180deg, #191C3D 0%, #2B2453 34%, #5E3160 62%, #C8503F 86%, #FF8A3D 100%);
+            background-color: #0E0C22;
+            overflow-x: hidden;
         }
+        ::selection { background: var(--ember); color: var(--ink); }
 
         /* ---------- Tata letak: poster kiri, tiket kanan ---------- */
         .page {
@@ -46,6 +54,8 @@
             position: relative;
             overflow: hidden;
             min-height: 100vh;
+            /* langit senja */
+            background-image: linear-gradient(180deg, #0E0C22 0%, #191C3D 18%, #2B2453 40%, #5E3160 64%, #C8503F 86%, #FF8A3D 100%);
             display: grid;
             grid-template-columns: minmax(0, 1fr) minmax(0, 460px);
             gap: clamp(32px, 6vw, 96px);
@@ -63,6 +73,7 @@
             border-radius: 50%;
             background: radial-gradient(circle at 50% 38%, #FFE7B0 0%, #FFC067 40%, #FF7A33 80%);
             box-shadow: 0 0 120px 30px rgba(255, 138, 61, .35);
+            translate: 0 calc(var(--sun-shift, 0px));
             transform: translateY(58%);
             animation: sunset 2.8s cubic-bezier(.2, .7, .2, 1) both;
         }
@@ -443,6 +454,381 @@
             overflow-wrap: anywhere;
         }
 
+        /* =========================================================
+           EFEK KONSER: lampu panggung, cursor, crowd, scroll
+           ========================================================= */
+
+        /* lapisan efek di belakang konten, tidak bisa diklik */
+        .fx-layer { position: fixed; inset: 0; pointer-events: none; }
+        .page > .beams { position: absolute; z-index: 1; overflow: hidden; }
+        #sparks { z-index: 2; width: 100vw; height: 100vh; }
+
+        /* lampu sorot dari atas panggung */
+        .beams { mix-blend-mode: screen; }
+        .beam {
+            position: absolute;
+            top: -12vh;
+            left: calc(var(--x) - 13vw);
+            width: 26vw;
+            height: 135vh;
+            transform-origin: 50% 0;
+            rotate: var(--r, 0deg);
+            background: linear-gradient(180deg, var(--c) 0%, transparent 78%);
+            clip-path: polygon(46% 0, 54% 0, 100% 100%, 0 100%);
+            opacity: .55;
+            filter: blur(6px);
+        }
+        .beam:nth-child(1) { --x: 12%; --c: rgba(255, 138, 61, .55); --r: 18deg; }
+        .beam:nth-child(2) { --x: 34%; --c: rgba(255, 92, 168, .42); --r: 7deg; }
+        .beam:nth-child(3) { --x: 58%; --c: rgba(150, 120, 255, .42); --r: -6deg; }
+        .beam:nth-child(4) { --x: 84%; --c: rgba(255, 196, 120, .5); --r: -17deg; }
+
+        /* cahaya yang mengikuti cursor */
+        .spot {
+            z-index: 2;
+            mix-blend-mode: screen;
+            background: radial-gradient(520px circle at var(--mx, 50%) var(--my, 30%), rgba(255, 160, 100, .16), transparent 62%);
+            transition: opacity .4s;
+        }
+
+        /* lingkaran cursor (cursor asli tetap tampil) */
+        .cursor-ring {
+            position: fixed;
+            z-index: 60;
+            top: 0; left: 0;
+            width: 38px; height: 38px;
+            margin: -19px 0 0 -19px;
+            border: 1.5px solid rgba(255, 190, 140, .85);
+            border-radius: 50%;
+            pointer-events: none;
+            opacity: 0;
+            mix-blend-mode: difference;
+            transition: opacity .3s, width .25s, height .25s, margin .25s, background-color .25s;
+        }
+        .cursor-ring.is-on { opacity: 1; }
+        .cursor-ring.is-hover {
+            width: 64px; height: 64px;
+            margin: -32px 0 0 -32px;
+            background-color: rgba(255, 138, 61, .18);
+        }
+        .cursor-ring.is-text { opacity: 0; }
+
+        /* garis progres scroll di atas layar */
+        .scroll-progress {
+            position: fixed;
+            z-index: 70;
+            top: 0; left: 0; right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, #FF5CA8, var(--ember), #FFD08A);
+            transform-origin: 0 50%;
+            transform: scaleX(var(--progress, 0));
+            pointer-events: none;
+        }
+
+        /* kerumunan penonton di depan panggung */
+        .crowd {
+            position: absolute;
+            z-index: 2;
+            left: -2%; right: -2%;
+            bottom: 0;
+            height: calc(var(--ground-h) + 9vh);
+            pointer-events: none;
+        }
+        .crowd svg { position: absolute; inset: auto 0 0 0; width: 100%; height: 100%; display: block; }
+        .crowd .row-back { fill: #241B45; }
+        .crowd .row-front { fill: var(--ground); }
+        .crowd .phone { fill: #FFE9C2; }
+
+        /* label kecil di atas judul + equalizer */
+        .kicker {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            margin: 0 0 18px;
+            padding: 6px 14px 6px 10px;
+            font-size: .8125rem;
+            font-weight: 600;
+            letter-spacing: .14em;
+            text-transform: uppercase;
+            color: #FFD9BF;
+            background: rgba(255, 255, 255, .06);
+            border: 1px solid rgba(255, 255, 255, .14);
+            border-radius: 999px;
+            backdrop-filter: blur(6px);
+        }
+        .live-dot {
+            width: 8px; height: 8px;
+            border-radius: 50%;
+            background: #FF4D6D;
+            box-shadow: 0 0 0 0 rgba(255, 77, 109, .6);
+            animation: live 1.6s infinite;
+        }
+        @keyframes live {
+            70%  { box-shadow: 0 0 0 10px rgba(255, 77, 109, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(255, 77, 109, 0); }
+        }
+        .eq { display: inline-flex; align-items: flex-end; gap: 3px; height: 14px; }
+        .eq i { width: 3px; height: 100%; background: var(--ember); border-radius: 2px; transform-origin: 50% 100%; transform: scaleY(.4); }
+
+        /* huruf judul bisa "melompat" saat disentuh cursor */
+        .event-name .char { display: inline-block; will-change: transform; }
+        .event-name { cursor: default; }
+
+        .scroll-hint {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 36px;
+            font-size: .875rem;
+            color: #D9CBEE;
+            text-decoration: none;
+        }
+        .scroll-hint .mouse {
+            width: 22px; height: 34px;
+            border: 2px solid rgba(255, 255, 255, .55);
+            border-radius: 12px;
+            position: relative;
+        }
+        .scroll-hint .mouse::after {
+            content: "";
+            position: absolute;
+            left: 50%; top: 6px;
+            width: 4px; height: 7px;
+            margin-left: -2px;
+            border-radius: 2px;
+            background: var(--ember);
+            animation: wheel 1.6s infinite;
+        }
+        @keyframes wheel { 0% { opacity: 0; transform: translateY(0); } 30% { opacity: 1; } 100% { opacity: 0; transform: translateY(10px); } }
+        .scroll-hint:hover { color: #fff; }
+
+        /* tiket miring 3D mengikuti cursor + kilau */
+        .ticket-wrap { perspective: 1100px; }
+        .ticket { position: relative; transform-style: preserve-3d; will-change: transform; }
+        .ticket-glare {
+            position: absolute;
+            inset: 0;
+            z-index: 5;
+            border-radius: 22px;
+            pointer-events: none;
+            opacity: 0;
+            mix-blend-mode: soft-light;
+            background: radial-gradient(420px circle at var(--gx, 50%) var(--gy, 0%), rgba(255, 255, 255, .85), transparent 55%);
+            transition: opacity .35s;
+        }
+        .ticket:hover .ticket-glare { opacity: .75; }
+        .ticket:focus-within .ticket-glare { opacity: 0; }
+
+        /* tombol utama berkilau */
+        .btn { position: relative; overflow: hidden; isolation: isolate; transition: background-color .2s, box-shadow .25s; }
+        .btn:not(.btn-quiet):not(.btn-google):not(.btn-danger)::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            z-index: -1;
+            background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, .55) 50%, transparent 70%);
+            transform: translateX(-120%);
+            transition: transform .7s cubic-bezier(.2, .7, .2, 1);
+        }
+        .btn:not(.btn-quiet):not(.btn-google):not(.btn-danger):hover::after { transform: translateX(120%); }
+        .btn:not(.btn-quiet):not(.btn-google):not(.btn-danger):hover { box-shadow: 0 10px 30px -8px rgba(255, 122, 51, .75); }
+        .option { transition: background-color .2s; }
+        .option:hover { background: #FAF7FE; }
+
+        /* ---------- Bagian di bawah hero (halaman pesan tiket) ---------- */
+        .showcase { position: relative; z-index: 3; background: #0E0C22; }
+
+        .marquee {
+            overflow: hidden;
+            padding: 18px 0;
+            color: var(--ink);
+            background: var(--ember);
+            rotate: -2deg;
+            margin: -28px -2vw 0;
+            box-shadow: 0 20px 50px -20px rgba(255, 122, 51, .6);
+        }
+        .marquee + .marquee { background: #2B2453; color: var(--paper); rotate: 1.5deg; margin-top: -8px; box-shadow: none; }
+        .marquee-track { display: flex; width: max-content; will-change: transform; }
+        .marquee-track span {
+            padding-right: 28px;
+            font-family: var(--display);
+            font-weight: 900;
+            font-size: clamp(1.75rem, 4vw, 3rem);
+            line-height: 1;
+            letter-spacing: .02em;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+
+        .section {
+            max-width: 1180px;
+            margin: 0 auto;
+            padding: clamp(72px, 10vw, 140px) clamp(20px, 6vw, 48px) 0;
+        }
+        .section-label {
+            margin: 0;
+            font-size: .8125rem;
+            font-weight: 600;
+            letter-spacing: .16em;
+            text-transform: uppercase;
+            color: var(--ember);
+        }
+        .section-title {
+            margin: 10px 0 0;
+            font-family: var(--display);
+            font-weight: 900;
+            font-size: clamp(2.75rem, 7vw, 5.5rem);
+            line-height: .9;
+            text-transform: uppercase;
+        }
+        .section-lead { margin: 16px 0 0; max-width: 46ch; color: #BFB3D6; font-size: 1.0625rem; }
+
+        /* kartu kategori tiket */
+        .zones {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-top: 44px;
+            perspective: 1000px;
+        }
+        .zone {
+            --x: 50%; --y: 50%;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            min-height: 330px;
+            padding: 28px;
+            border-radius: 24px;
+            background: #17143A;
+            border: 1px solid rgba(255, 255, 255, .08);
+            overflow: hidden;
+            transform-style: preserve-3d;
+            will-change: transform;
+        }
+        /* garis tepi yang menyala mengikuti cursor */
+        .zone::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            padding: 1.5px;
+            background: radial-gradient(260px circle at var(--x) var(--y), var(--zone-color), transparent 70%);
+            -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+            -webkit-mask-composite: xor;
+                    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+            opacity: 0;
+            transition: opacity .3s;
+        }
+        .zone::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(380px circle at var(--x) var(--y), color-mix(in srgb, var(--zone-color) 22%, transparent), transparent 65%);
+            opacity: 0;
+            transition: opacity .3s;
+            pointer-events: none;
+        }
+        .zone:hover::before, .zone:hover::after { opacity: 1; }
+        .zone > * { position: relative; z-index: 1; }
+        .zone:nth-child(3n+1) { --zone-color: #FF7A33; }
+        .zone:nth-child(3n+2) { --zone-color: #FF5CA8; }
+        .zone:nth-child(3n+3) { --zone-color: #FFC067; }
+        .zone-index { font-family: var(--display); font-weight: 700; font-size: 1rem; color: var(--zone-color); letter-spacing: .1em; }
+        .zone-name {
+            margin: auto 0 0;
+            padding-top: 40px;
+            font-family: var(--display);
+            font-weight: 900;
+            font-size: clamp(2.75rem, 5vw, 3.75rem);
+            line-height: .9;
+            text-transform: uppercase;
+        }
+        .zone-note { margin: 10px 0 0; color: #BFB3D6; }
+        .zone-foot {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-top: 24px;
+            padding-top: 18px;
+            border-top: 1px dashed rgba(255, 255, 255, .16);
+        }
+        .zone-price { font-weight: 600; font-size: 1.125rem; font-variant-numeric: tabular-nums; }
+        .zone-pick {
+            padding: 10px 16px;
+            font: inherit;
+            font-size: .9375rem;
+            font-weight: 600;
+            color: var(--ink);
+            background: var(--zone-color);
+            border: 0;
+            border-radius: 999px;
+            cursor: pointer;
+        }
+        .zone-pick:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+
+        /* info acara: tiga panel besar */
+        .facts {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 1px;
+            margin-top: 44px;
+            background: rgba(255, 255, 255, .1);
+            border: 1px solid rgba(255, 255, 255, .1);
+            border-radius: 24px;
+            overflow: hidden;
+        }
+        .fact { padding: 30px 28px 34px; background: #120F30; }
+        .fact dt { font-size: .875rem; color: #A99CC4; }
+        .fact dd {
+            margin: 10px 0 0;
+            font-family: var(--display);
+            font-weight: 700;
+            font-size: clamp(1.75rem, 3vw, 2.375rem);
+            line-height: 1.05;
+        }
+
+        /* langkah masuk venue */
+        .steps { list-style: none; margin: 44px 0 0; padding: 0; counter-reset: step; }
+        .step {
+            display: grid;
+            grid-template-columns: auto 1fr;
+            gap: 4px 28px;
+            align-items: baseline;
+            padding: 26px 0;
+            border-top: 1px solid rgba(255, 255, 255, .12);
+            counter-increment: step;
+        }
+        .step::before {
+            content: "0" counter(step);
+            grid-row: span 2;
+            font-family: var(--display);
+            font-weight: 900;
+            font-size: clamp(3rem, 7vw, 5rem);
+            line-height: .85;
+            color: transparent;
+            -webkit-text-stroke: 1.5px rgba(255, 138, 61, .9);
+        }
+        .step h3 { margin: 0; font-size: 1.375rem; font-weight: 600; }
+        .step p { margin: 0; color: #BFB3D6; max-width: 52ch; }
+
+        .cta-final { text-align: center; padding-bottom: clamp(80px, 10vw, 140px); }
+        .cta-final .section-title { font-size: clamp(3.25rem, 10vw, 8rem); }
+        .cta-final .btn { display: inline-block; width: auto; margin-top: 30px; padding: 17px 34px; }
+
+        .site-foot {
+            padding: 28px 20px 34px;
+            text-align: center;
+            font-size: .875rem;
+            color: #8F83AA;
+            border-top: 1px solid rgba(255, 255, 255, .08);
+        }
+
+        /* animasi muncul saat di-scroll (status awal sebelum dianimasikan) */
+        .js [data-reveal] { opacity: 0; }
+        .js .poster > * { opacity: 0; }
+        .js .ticket-wrap { opacity: 0; }
+
         /* ---------- Layar HP ---------- */
         @media (max-width: 860px) {
             .page {
@@ -457,19 +843,39 @@
             .sun { left: 50%; width: 240px; margin-left: -120px; }
             .ticket-main { padding: 26px 22px 24px; }
             .ticket-stub { padding: 22px 22px 26px; }
+            .beam { width: 46vw; left: calc(var(--x) - 23vw); }
+            .crowd { height: calc(var(--ground-h) + 70px); }
+            .scroll-hint { display: none; }
+            .zone { min-height: 280px; }
         }
 
         @media (prefers-reduced-motion: reduce) {
-            .sun { animation: none; }
+            .sun, .live-dot, .scroll-hint .mouse::after { animation: none; }
+            .js [data-reveal], .js .poster > *, .js .ticket-wrap { opacity: 1; }
         }
     </style>
 </head>
 <body>
+    {{-- Lapisan efek (dekorasi saja, disembunyikan dari pembaca layar) --}}
+    <div class="scroll-progress" aria-hidden="true"></div>
+    <div class="fx-layer spot" aria-hidden="true"></div>
+    <canvas id="sparks" class="fx-layer" aria-hidden="true"></canvas>
+    <div class="cursor-ring" aria-hidden="true"></div>
+
     <main class="page">
+        <div class="fx-layer beams" aria-hidden="true">
+            <span class="beam"></span><span class="beam"></span><span class="beam"></span><span class="beam"></span>
+        </div>
         <div class="sun" aria-hidden="true"></div>
         <div class="ground" aria-hidden="true"></div>
+        <div class="crowd" aria-hidden="true"></div>
 
         <section class="poster" aria-label="Info konser">
+            <p class="kicker">
+                <span class="live-dot"></span>
+                Live · Open air
+                <span class="eq"><i></i><i></i><i></i><i></i><i></i></span>
+            </p>
             <h1 class="event-name">{{ config('konser.name') }}</h1>
             <p class="tagline">{{ config('konser.tagline') }}</p>
             <dl class="event-info">
@@ -477,6 +883,9 @@
                 <div><dt>Open gate</dt><dd>{{ config('konser.gate') }}</dd></div>
                 <div><dt>Lokasi</dt><dd>{{ config('konser.venue') }}</dd></div>
             </dl>
+            @hasSection('showcase')
+                <a class="scroll-hint" href="#zona"><span class="mouse" aria-hidden="true"></span> Scroll untuk lihat zona tiket</a>
+            @endif
         </section>
 
         <section class="ticket-wrap">
@@ -503,6 +912,14 @@
             @yield('content')
         </section>
     </main>
+
+    @hasSection('showcase')
+        <div class="showcase">
+            @yield('showcase')
+        </div>
+    @endif
+
+    <footer class="site-foot">{{ config('konser.name') }} · {{ config('konser.venue') }}</footer>
 
     @stack('scripts')
 </body>
