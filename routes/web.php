@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\GoogleAuthController;
 use App\Http\Controllers\RegistrationController;
 use Illuminate\Support\Facades\Route;
 
@@ -13,6 +14,10 @@ Route::middleware('guest')->group(function () {
     Route::get('/daftar-akun/verifikasi', [AuthController::class, 'showVerify'])->name('signup.verify');
     Route::post('/daftar-akun/verifikasi', [AuthController::class, 'verify'])->middleware('throttle:10,1')->name('signup.verify.store');
     Route::post('/daftar-akun/kirim-ulang', [AuthController::class, 'resend'])->middleware('throttle:3,1')->name('signup.resend');
+
+    // Masuk / daftar dengan Google
+    Route::get('/auth/google', [GoogleAuthController::class, 'redirect'])->name('auth.google');
+    Route::get('/auth/google/callback', [GoogleAuthController::class, 'callback'])->name('auth.google.callback');
 
     Route::get('/masuk', [AuthController::class, 'showLogin'])->name('login');
     // throttle: maksimal 5 percobaan login per menit, mencegah tebak-tebakan password
