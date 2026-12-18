@@ -21,7 +21,7 @@
             <div class="field">
                 <label for="name">Nama lengkap</label>
                 <input id="name" name="name" type="text" list="name-suggestions" autocomplete="name" required
-                       value="{{ old('name') }}"
+                       value="{{ old('name', $user?->name) }}"
                        @error('name') aria-invalid="true" aria-describedby="name-error" @enderror>
                 <datalist id="name-suggestions">
                     @foreach ($instructors as $instructorName => $instructorEmail)
@@ -35,7 +35,7 @@
             <div class="field">
                 <label for="email">Email</label>
                 <input id="email" name="email" type="email" autocomplete="email" required
-                       value="{{ old('email') }}"
+                       value="{{ old('email', $user?->email) }}"
                        aria-describedby="email-hint @error('email') email-error @enderror"
                        @error('email') aria-invalid="true" @enderror>
                 <p class="hint" id="email-hint">E-tiket dikirim ke alamat ini, pastikan tidak salah ketik.</p>

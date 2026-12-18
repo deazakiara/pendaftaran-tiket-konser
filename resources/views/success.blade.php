@@ -36,6 +36,7 @@
                 </p>
             @endif
 
+            <a class="btn" href="{{ route('tickets.index') }}">Lihat tiket saya</a>
             <a class="btn btn-quiet" href="{{ route('register.create') }}">Daftar tiket lain</a>
         </div>
     </div>
