@@ -188,6 +188,7 @@
         input[type="text"],
         input[type="email"],
         input[type="tel"],
+        input[type="password"],
         select {
             width: 100%;
             padding: 12px 14px;
@@ -298,6 +299,95 @@
         .details dd { margin: 0; font-weight: 500; text-align: right; overflow-wrap: anywhere; }
         .notice { margin: 0 0 16px; line-height: 1.55; }
         .notice-error { color: var(--error); }
+
+        /* ---------- Akun (login / sign up / tiket saya) ---------- */
+        .account-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 8px 16px;
+            margin-bottom: 14px;
+            font-size: .9375rem;
+        }
+        .account-bar span { color: rgba(251, 249, 255, .8); margin-right: auto; }
+        .account-bar a,
+        .account-bar button {
+            padding: 0;
+            font: inherit;
+            font-weight: 600;
+            color: var(--paper);
+            background: none;
+            border: 0;
+            text-decoration: underline;
+            text-underline-offset: 3px;
+            cursor: pointer;
+        }
+        .account-bar a:hover,
+        .account-bar button:hover { color: var(--ember-hover); }
+        .account-bar form { margin: 0; }
+
+        .flash {
+            margin: 0 0 14px;
+            padding: 12px 16px;
+            color: var(--ink);
+            background: #E8F6EC;
+            border-radius: 12px;
+            font-weight: 500;
+        }
+
+        .check {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 16px;
+            font-size: .9375rem;
+        }
+        .check input { width: 18px; height: 18px; margin: 0; accent-color: #E8601A; }
+
+        .switch-link { margin: 14px 0 0; text-align: center; color: var(--muted); }
+        .switch-link a { color: var(--ink); font-weight: 600; }
+
+        /* daftar tiket di halaman "Tiket saya" */
+        .ticket-list { list-style: none; margin: 20px 0 0; padding: 0; }
+        .ticket-item {
+            padding: 16px 0;
+            border-top: 1px solid var(--line);
+        }
+        .ticket-item:first-child { border-top: 0; padding-top: 0; }
+        .ticket-item-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            gap: 12px;
+        }
+        .ticket-item-code {
+            font-family: var(--display);
+            font-weight: 900;
+            font-size: 1.625rem;
+            letter-spacing: .04em;
+            color: var(--night);
+            text-decoration: none;
+        }
+        .ticket-item-code:hover { color: #E8601A; }
+        .ticket-item-meta { margin: 2px 0 0; color: var(--muted); font-size: .9375rem; }
+        .ticket-actions { display: flex; gap: 8px; margin-top: 10px; }
+        .ticket-actions form { margin: 0; }
+        .btn-small {
+            display: inline-block;
+            width: auto;
+            padding: 8px 14px;
+            font-size: .875rem;
+            border-radius: 10px;
+        }
+        .btn-danger {
+            color: var(--error);
+            background: transparent;
+            border: 1.5px solid #F0C4CD;
+        }
+        .btn-danger:hover { background: #FBEBEE; }
+        .empty { margin: 20px 0 0; color: var(--muted); }
+        .btn + .btn { margin-top: 10px; }
         .notice code {
             display: block;
             margin-top: 8px;
@@ -346,6 +436,26 @@
         </section>
 
         <section class="ticket-wrap">
+            {{-- Bar akun: nama user + menu, atau link masuk/daftar untuk tamu --}}
+            <nav class="account-bar" aria-label="Akun">
+                @auth
+                    <span>Halo, {{ auth()->user()->name }}</span>
+                    <a href="{{ route('register.create') }}">Pesan tiket</a>
+                    <a href="{{ route('tickets.index') }}">Tiket saya</a>
+                    <form method="POST" action="{{ route('logout') }}">
+                        @csrf
+                        <button type="submit">Keluar</button>
+                    </form>
+                @else
+                    <a href="{{ route('login') }}">Masuk</a>
+                    <a href="{{ route('signup') }}">Daftar akun</a>
+                @endauth
+            </nav>
+
+            @if (session('status'))
+                <p class="flash" role="status">{{ session('status') }}</p>
+            @endif
+
             @yield('content')
         </section>
     </main>
