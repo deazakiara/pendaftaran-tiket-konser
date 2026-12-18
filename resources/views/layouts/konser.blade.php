@@ -932,6 +932,88 @@
         .field-flash { animation: fieldFlash 1.6s ease-out; }
         @keyframes fieldFlash { 0% { background: #FFE2CC; } 100% { background: transparent; } }
 
+        /* ---------- Denah venue (pilih zona) ---------- */
+        .venue {
+            margin: 4px 0 14px;
+            padding: 14px 14px 12px;
+            color: var(--paper);
+            background: radial-gradient(120% 90% at 50% 0%, #2B2453 0%, #15122A 70%);
+            border-radius: 16px;
+            box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .06);
+        }
+        .venue-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 6px; }
+        .venue-title { font-size: .8125rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #FFD9BF; }
+        .venue-hint { font-size: .75rem; color: #A99CC4; }
+        .venue-stage-wrap { position: relative; }
+        .venue-map { display: block; width: 100%; height: auto; overflow: visible; }
+        .venue-light { pointer-events: none; }
+        .venue-stage rect { fill: #3A2F6B; stroke: rgba(255, 210, 170, .55); stroke-width: 1.2; }
+        .venue-stage text {
+            fill: #FFE7CF;
+            font-family: var(--display);
+            font-weight: 900;
+            font-size: 14px;
+            letter-spacing: .18em;
+            text-anchor: middle;
+        }
+        .venue-zone { cursor: pointer; outline: none; transform-box: fill-box; transform-origin: 50% 50%; }
+        .venue-shape {
+            fill: color-mix(in srgb, var(--zc) 22%, transparent);
+            stroke: color-mix(in srgb, var(--zc) 70%, transparent);
+            stroke-width: 1.2;
+            transition: fill .2s, stroke .2s, opacity .2s;
+        }
+        .venue-seat { fill: color-mix(in srgb, var(--zc) 75%, #fff 10%); opacity: .75; transition: opacity .2s; pointer-events: none; }
+        .venue-person { fill: var(--zc); opacity: .55; pointer-events: none; }
+        .venue-label {
+            fill: #fff;
+            font-family: var(--display);
+            font-weight: 900;
+            font-size: 15px;
+            letter-spacing: .06em;
+            text-anchor: middle;
+            text-transform: uppercase;
+            paint-order: stroke;
+            stroke: rgba(21, 18, 42, .85);
+            stroke-width: 3px;
+            pointer-events: none;
+        }
+        .venue-zone:hover .venue-shape,
+        .venue-zone:focus-visible .venue-shape { fill: color-mix(in srgb, var(--zc) 40%, transparent); stroke: var(--zc); }
+        .venue-zone:focus-visible .venue-shape { stroke-width: 2.4; }
+        /* zona terpilih menyala, zona lain meredup */
+        .venue.has-selection .venue-zone:not(.is-selected) { opacity: .5; }
+        .venue.has-selection .venue-zone:not(.is-selected):hover { opacity: .85; }
+        .venue-zone.is-selected .venue-shape {
+            fill: color-mix(in srgb, var(--zc) 55%, transparent);
+            stroke: #fff;
+            stroke-width: 2;
+            filter: drop-shadow(0 0 6px var(--zc));
+        }
+        .venue-zone.is-selected .venue-seat { opacity: 1; fill: #fff; }
+        .venue-tip {
+            position: absolute;
+            z-index: 3;
+            min-width: 150px;
+            padding: 8px 10px;
+            transform: translate(-50%, -100%);
+            font-size: .8125rem;
+            line-height: 1.35;
+            color: var(--ink);
+            background: #fff;
+            border-radius: 10px;
+            box-shadow: 0 10px 24px rgba(10, 6, 30, .35);
+            pointer-events: none;
+        }
+        .venue-tip strong, .venue-tip span { display: block; }
+        .venue-tip-price { font-weight: 700; }
+        .venue-tip-note, .venue-tip-live { color: var(--muted); font-size: .75rem; }
+        .venue-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 8px 0 0; padding: 0; list-style: none; font-size: .8125rem; }
+        .venue-legend li { display: flex; align-items: center; gap: 6px; cursor: pointer; color: #D9CBEE; }
+        .venue-legend li.is-selected { color: #fff; font-weight: 600; }
+        .venue-dot { width: 10px; height: 10px; border-radius: 3px; background: var(--zc); }
+        .venue-legend-live { color: #A99CC4; font-size: .75rem; }
+
         /* ---------- Layar HP ---------- */
         @media (max-width: 860px) {
             .page {
