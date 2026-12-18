@@ -402,6 +402,28 @@
         .strength[data-level="2"] .strength-label { color: #9A6200; }
         .strength[data-level="3"] .strength-label { color: #1F7A44; }
 
+        /* tombol "Lanjutkan dengan Google" */
+        .divider {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin: 16px 0;
+            color: var(--muted);
+            font-size: .875rem;
+        }
+        .divider::before,
+        .divider::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
+        .btn-google {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            color: var(--ink);
+            background: #fff;
+            border: 1.5px solid var(--line);
+        }
+        .btn-google:hover { background: var(--tint); }
+
         /* kolom kode verifikasi 6 digit */
         input.code-input {
             font-family: 'Courier New', Courier, monospace;
