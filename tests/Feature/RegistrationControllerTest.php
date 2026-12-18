@@ -2,13 +2,14 @@
 
 use App\Mail\TicketConfirmation;
 use App\Models\Registration;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 
 uses(RefreshDatabase::class);
 
 it('allows visitors to type their name and email in the registration form', function () {
-    $response = $this->get(route('register.create'));
+    $response = $this->actingAs(User::factory()->create())->get(route('register.create'));
 
     $response->assertOk()
         ->assertSee('id="name" name="name" type="text" list="name-suggestions"', false)
@@ -21,8 +22,9 @@ it('allows visitors to type their name and email in the registration form', func
 
 it('sends the ticket to the email address submitted in the public form', function () {
     Mail::fake();
+    $user = User::factory()->create();
 
-    $response = $this->post(route('register.store'), [
+    $response = $this->actingAs($user)->post(route('register.store'), [
         'name' => 'Test Student',
         'email' => 'student@example.com',
         'phone' => '081234567890',
@@ -38,6 +40,7 @@ it('sends the ticket to the email address submitted in the public form', functio
         'ticket_code' => $registration->ticket_code,
         'name' => 'Test Student',
         'email' => 'student@example.com',
+        'user_id' => $user->id,
     ]);
     Mail::assertSentTimes(TicketConfirmation::class, 1);
     Mail::assertSent(TicketConfirmation::class, fn (TicketConfirmation $mail): bool => $mail->hasTo('student@example.com'));
