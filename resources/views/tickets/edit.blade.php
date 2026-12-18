@@ -9,7 +9,11 @@
         $initialTotal = ($tickets[$selectedType]['price'] ?? 0) * $selectedQty;
     @endphp
 
-    <form id="ticket-form" class="ticket" method="POST" action="{{ route('tickets.update', $registration) }}">
+    {{-- data-live-ticket: memberi peringatan kalau tiket ini diubah/dihapus di perangkat lain --}}
+    <form id="ticket-form" class="ticket" method="POST" action="{{ route('tickets.update', $registration) }}"
+          data-live-ticket="{{ route('live.ticket', $registration) }}"
+          data-live-mode="edit"
+          data-updated-at="{{ $registration->updated_at?->toIso8601String() }}">
         @csrf
         @method('PUT') {{-- HTML hanya kenal GET/POST, jadi PUT dikirim lewat @method --}}
 
