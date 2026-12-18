@@ -33,6 +33,8 @@
 
         <div class="ticket-stub">
             <button type="submit" class="btn">Masuk</button>
+            @error('google') <p class="error" role="alert">{{ $message }}</p> @enderror
+            @include('auth.partials.google-button')
             <p class="switch-link">Belum punya akun? <a href="{{ route('signup') }}">Daftar akun</a></p>
         </div>
     </form>

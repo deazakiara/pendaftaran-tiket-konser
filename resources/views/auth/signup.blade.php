@@ -49,6 +49,7 @@
 
         <div class="ticket-stub">
             <button type="submit" class="btn">Kirim kode verifikasi</button>
+            @include('auth.partials.google-button')
             <p class="switch-link">Sudah punya akun? <a href="{{ route('login') }}">Masuk</a></p>
         </div>
     </form>
