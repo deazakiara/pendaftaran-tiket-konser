@@ -55,6 +55,7 @@
             {{-- Kategori tiket --}}
             <fieldset class="field">
                 <legend>Kategori tiket</legend>
+                @include('partials.venue-map', ['tickets' => $tickets])
                 <div class="option-list">
                     @foreach ($tickets as $key => $ticket)
                         <label class="option">
