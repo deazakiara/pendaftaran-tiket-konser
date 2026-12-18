@@ -106,8 +106,10 @@ jobs:
           script: |
             set -e
             cd "$APP_PATH"
-            git pull --ff-only origin main
-            git checkout -- .
+            # fetch + reset (bukan pull) supaya tetap jalan walau riwayat Git ditulis ulang.
+            # File yang tidak di-track Git (misalnya .env) tidak tersentuh.
+            git fetch origin main
+            git reset --hard origin/main
             rm -rf vendor public/build
             tar -xzf release-bundle.tar.gz
             rm release-bundle.tar.gz
