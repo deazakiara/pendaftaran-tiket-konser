@@ -15,7 +15,7 @@
         setTimeout(function () { if (!window.__konserFx) document.documentElement.classList.remove('js'); }, 2500);
     </script>
     <script src="https://cdn.jsdelivr.net/npm/animejs@4.5.0/dist/bundles/anime.umd.min.js" defer></script>
-    <script src="{{ asset('js/konser-fx.js') }}" defer></script>
+    <script src="{{ asset('js/konser-fx.js') }}?v={{ @filemtime(public_path('js/konser-fx.js')) }}" defer></script>
 
     <style>
         /* ---------- Warna & font (ganti di sini kalau mau ubah tema) ---------- */
