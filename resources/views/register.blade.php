@@ -116,6 +116,7 @@
                     <span class="zone-index">Zona 0{{ $loop->iteration }}</span>
                     <h3 class="zone-name">{{ $ticket['label'] }}</h3>
                     <p class="zone-note">{{ $ticket['note'] }}</p>
+                    <p class="zone-live"><span class="live-dot" aria-hidden="true"></span><span data-live-zone="{{ $key }}">…</span> tiket terpesan</p>
                     <div class="zone-foot">
                         <span class="zone-price">Rp {{ number_format($ticket['price'], 0, ',', '.') }}</span>
                         <button type="button" class="zone-pick" data-pick-ticket="{{ $key }}">Pilih {{ $ticket['label'] }}</button>
@@ -132,6 +133,7 @@
             <div class="fact" data-reveal><dt>Tanggal</dt><dd>{{ config('konser.date') }}</dd></div>
             <div class="fact" data-reveal><dt>Open gate</dt><dd>{{ config('konser.gate') }}</dd></div>
             <div class="fact" data-reveal><dt>Lokasi</dt><dd>{{ config('konser.venue') }}</dd></div>
+            <div class="fact" data-reveal><dt>Tiket terpesan (live)</dt><dd data-live-total>…</dd></div>
         </dl>
 
         <ol class="steps">

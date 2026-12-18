@@ -3,19 +3,20 @@
 @section('title', 'E-tiket ' . $registration->ticket_code . ' | ' . config('konser.name'))
 
 @section('content')
-    <div class="ticket">
+    {{-- data-live-ticket: detail tiket diperbarui otomatis (realtime) lewat /live/tiket/{kode} --}}
+    <div class="ticket" data-live-ticket="{{ route('live.ticket', $registration) }}">
         <div class="ticket-main">
             <h2>Kamu terdaftar</h2>
             <p class="lead">Tunjukkan kode ini di pintu masuk bersama kartu identitas.</p>
 
             <p class="code">{{ $registration->ticket_code }}</p>
-            <p class="code-note">Berlaku untuk {{ $registration->quantity }} orang</p>
+            <p class="code-note">Berlaku untuk <span data-field="quantity">{{ $registration->quantity }}</span> orang</p>
 
             <dl class="details">
-                <dt>Nama</dt>     <dd>{{ $registration->name }}</dd>
-                <dt>Kategori</dt> <dd>{{ $registration->ticketLabel() }}</dd>
-                <dt>Jumlah</dt>   <dd>{{ $registration->quantity }} tiket</dd>
-                <dt>Total</dt>    <dd>{{ $registration->totalRupiah() }}</dd>
+                <dt>Nama</dt>     <dd data-field="name">{{ $registration->name }}</dd>
+                <dt>Kategori</dt> <dd data-field="label">{{ $registration->ticketLabel() }}</dd>
+                <dt>Jumlah</dt>   <dd><span data-field="quantity">{{ $registration->quantity }}</span> tiket</dd>
+                <dt>Total</dt>    <dd data-field="total">{{ $registration->totalRupiah() }}</dd>
             </dl>
         </div>
 
@@ -26,7 +27,7 @@
                     Kalau belum masuk dalam beberapa menit, cek folder spam.
                 </p>
             @else
-                <p class="notice notice-error">
+                <p class="notice notice-error" data-email-pending>
                     Pendaftaran tersimpan, tapi e-tiket belum terkirim ke <strong>{{ $registration->email }}</strong>.
                     Simpan kode di atas sebagai bukti.
                     {{-- Detail error hanya muncul saat APP_DEBUG=true (mode development) --}}
