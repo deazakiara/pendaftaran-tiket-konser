@@ -3,12 +3,14 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 // Model = "jembatan" antara kode PHP dan tabel registrations di database.
 class Registration extends Model
 {
     // Kolom yang boleh diisi lewat Registration::create([...])
     protected $fillable = [
+        'user_id',
         'ticket_code',
         'name',
         'email',
@@ -24,6 +26,12 @@ class Registration extends Model
         return [
             'email_sent_at' => 'datetime',
         ];
+    }
+
+    // Tiket ini milik akun siapa. Pakai: $registration->user
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
     }
 
     // URL tiket pakai kode tiket, bukan id. Hasilnya: /tiket/GSF-7KQ2XM
