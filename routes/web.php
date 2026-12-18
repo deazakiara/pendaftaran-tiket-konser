@@ -7,7 +7,12 @@ use Illuminate\Support\Facades\Route;
 // ---------- Untuk tamu (belum login) ----------
 Route::middleware('guest')->group(function () {
     Route::get('/daftar-akun', [AuthController::class, 'showSignup'])->name('signup');
-    Route::post('/daftar-akun', [AuthController::class, 'signup'])->name('signup.store');
+    Route::post('/daftar-akun', [AuthController::class, 'signup'])->middleware('throttle:5,1')->name('signup.store');
+
+    // Verifikasi email dengan kode 6 digit (hanya saat buat akun baru)
+    Route::get('/daftar-akun/verifikasi', [AuthController::class, 'showVerify'])->name('signup.verify');
+    Route::post('/daftar-akun/verifikasi', [AuthController::class, 'verify'])->middleware('throttle:10,1')->name('signup.verify.store');
+    Route::post('/daftar-akun/kirim-ulang', [AuthController::class, 'resend'])->middleware('throttle:3,1')->name('signup.resend');
 
     Route::get('/masuk', [AuthController::class, 'showLogin'])->name('login');
     // throttle: maksimal 5 percobaan login per menit, mencegah tebak-tebakan password
