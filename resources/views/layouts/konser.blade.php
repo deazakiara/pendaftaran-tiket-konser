@@ -16,6 +16,10 @@
     </script>
     <script src="https://cdn.jsdelivr.net/npm/animejs@4.5.0/dist/bundles/anime.umd.min.js" defer></script>
     <script src="{{ asset('js/konser-fx.js') }}?v={{ @filemtime(public_path('js/konser-fx.js')) }}" defer></script>
+    @auth
+        {{-- Data realtime: cek perubahan ke server tiap ±3 detik --}}
+        <script src="{{ asset('js/konser-live.js') }}?v={{ @filemtime(public_path('js/konser-live.js')) }}" defer></script>
+    @endauth
 
     <style>
         /* ---------- Warna & font (ganti di sini kalau mau ubah tema) ---------- */
@@ -330,7 +334,7 @@
             margin-bottom: 14px;
             font-size: .9375rem;
         }
-        .account-bar span { color: rgba(251, 249, 255, .8); margin-right: auto; }
+        .account-bar > span { color: rgba(251, 249, 255, .8); margin-right: auto; }
         .account-bar a,
         .account-bar button {
             padding: 0;
@@ -860,6 +864,74 @@
         .js .poster > * { opacity: 0; }
         .js .ticket-wrap { opacity: 0; }
 
+        /* ---------- Realtime ---------- */
+        .badge {
+            display: inline-block;
+            min-width: 1.5em;
+            margin-left: 4px;
+            padding: 1px 7px;
+            font-size: .75rem;
+            font-weight: 700;
+            line-height: 1.5;
+            text-align: center;
+            color: var(--ink);
+            background: var(--ember);
+            border-radius: 999px;
+            text-decoration: none;
+            vertical-align: 1px;
+        }
+        .live-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin-left: 8px;
+            padding: 1px 9px;
+            font-size: .75rem;
+            font-weight: 700;
+            letter-spacing: .08em;
+            text-transform: uppercase;
+            color: #C9F2D6;
+            border: 1px solid rgba(110, 231, 160, .35);
+            border-radius: 999px;
+        }
+        .live-status::before {
+            content: "";
+            width: 7px; height: 7px;
+            border-radius: 50%;
+            background: #4ADE80;
+            box-shadow: 0 0 8px #4ADE80;
+        }
+        .live-status.is-off { color: #F5C6A8; border-color: rgba(255, 170, 120, .35); }
+        .live-status.is-off::before { background: #F59E0B; box-shadow: none; }
+        .zone-live { display: flex; align-items: center; gap: 8px; margin: 8px 0 0; font-size: .875rem; color: #D9CBEE; }
+        .zone-live span[data-live-zone] { font-weight: 700; color: #fff; font-variant-numeric: tabular-nums; }
+        [data-live-total], [data-live-zone], [data-live-mine] { display: inline-block; font-variant-numeric: tabular-nums; }
+        .ticket-item.is-new { animation: newItem 2.4s ease-out; }
+        @keyframes newItem { 0% { background: #FFE2CC; } 100% { background: transparent; } }
+        .live-banner {
+            margin: 0 0 16px;
+            padding: 12px 16px;
+            font-weight: 500;
+            color: var(--ink);
+            background: #FFF1D6;
+            border: 1px solid #F3C98B;
+            border-radius: 12px;
+        }
+        .live-banner.is-danger { background: #FBE3E8; border-color: #F0B3C0; color: #7A1830; }
+        .live-banner button {
+            margin-left: 6px;
+            padding: 0;
+            font: inherit;
+            font-weight: 700;
+            color: inherit;
+            text-decoration: underline;
+            background: none;
+            border: 0;
+            cursor: pointer;
+        }
+        .field-flash { animation: fieldFlash 1.6s ease-out; }
+        @keyframes fieldFlash { 0% { background: #FFE2CC; } 100% { background: transparent; } }
+
         /* ---------- Layar HP ---------- */
         @media (max-width: 860px) {
             .page {
@@ -886,7 +958,7 @@
         }
     </style>
 </head>
-<body>
+<body @auth data-live-stats="{{ route('live.stats') }}" @endauth>
     {{-- Lapisan efek (dekorasi saja, disembunyikan dari pembaca layar) --}}
     <div class="scroll-progress" aria-hidden="true"></div>
     <div class="fx-layer spot" aria-hidden="true"></div>
@@ -913,6 +985,9 @@
                 <div><dt>Tanggal</dt><dd>{{ config('konser.date') }}</dd></div>
                 <div><dt>Open gate</dt><dd>{{ config('konser.gate') }}</dd></div>
                 <div><dt>Lokasi</dt><dd>{{ config('konser.venue') }}</dd></div>
+                @auth
+                    <div><dt>Tiket terpesan</dt><dd><span data-live-total>…</span></dd></div>
+                @endauth
             </dl>
             @hasSection('showcase')
                 <a class="scroll-hint" href="#zona"><span class="mouse" aria-hidden="true"></span> Scroll untuk lihat zona tiket</a>
@@ -923,9 +998,9 @@
             {{-- Bar akun: nama user + menu, atau link masuk/daftar untuk tamu --}}
             <nav class="account-bar" aria-label="Akun">
                 @auth
-                    <span>Halo, {{ auth()->user()->name }}</span>
+                    <span>Halo, {{ auth()->user()->name }} <span class="live-status" data-live-status hidden>Live</span></span>
                     <a href="{{ route('register.create') }}">Pesan tiket</a>
-                    <a href="{{ route('tickets.index') }}">Tiket saya</a>
+                    <a href="{{ route('tickets.index') }}">Tiket saya <span class="badge" data-live-mine>{{ auth()->user()->registrations()->count() }}</span></a>
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf
                         <button type="submit">Keluar</button>
