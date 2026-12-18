@@ -95,6 +95,67 @@
     </form>
 @endsection
 
+{{-- Bagian di bawah hero: hanya tampilan, datanya dari config/konser.php yang sudah ada --}}
+@section('showcase')
+    @php $marquee = config('konser.name') . ' ✦ ' . config('konser.date') . ' ✦ ' . config('konser.venue') . ' ✦ '; @endphp
+    <div class="marquee" aria-hidden="true"><div class="marquee-track" data-speed="1">
+        @for ($i = 0; $i < 6; $i++)<span>{{ $marquee }}</span>@endfor
+    </div></div>
+    <div class="marquee" aria-hidden="true"><div class="marquee-track" data-speed="-0.7">
+        @for ($i = 0; $i < 8; $i++)<span>Live · Open air · Senja sampai malam ·</span>@endfor
+    </div></div>
+
+    <section class="section" id="zona" aria-labelledby="zona-title">
+        <p class="section-label" data-reveal>Zona tiket</p>
+        <h2 class="section-title" id="zona-title" data-reveal>Pilih tempatmu<br>di depan panggung</h2>
+        <p class="section-lead" data-reveal>Arahkan cursor ke kartu, lalu pilih zona. Form pemesanan di atas langsung terisi.</p>
+
+        <div class="zones">
+            @foreach ($tickets as $key => $ticket)
+                <article class="zone" data-reveal data-tilt>
+                    <span class="zone-index">Zona 0{{ $loop->iteration }}</span>
+                    <h3 class="zone-name">{{ $ticket['label'] }}</h3>
+                    <p class="zone-note">{{ $ticket['note'] }}</p>
+                    <div class="zone-foot">
+                        <span class="zone-price">Rp {{ number_format($ticket['price'], 0, ',', '.') }}</span>
+                        <button type="button" class="zone-pick" data-pick-ticket="{{ $key }}">Pilih {{ $ticket['label'] }}</button>
+                    </div>
+                </article>
+            @endforeach
+        </div>
+    </section>
+
+    <section class="section" aria-labelledby="info-title">
+        <p class="section-label" data-reveal>Info acara</p>
+        <h2 class="section-title" id="info-title" data-reveal>Catat tanggalnya</h2>
+        <dl class="facts">
+            <div class="fact" data-reveal><dt>Tanggal</dt><dd>{{ config('konser.date') }}</dd></div>
+            <div class="fact" data-reveal><dt>Open gate</dt><dd>{{ config('konser.gate') }}</dd></div>
+            <div class="fact" data-reveal><dt>Lokasi</dt><dd>{{ config('konser.venue') }}</dd></div>
+        </dl>
+
+        <ol class="steps">
+            <li class="step" data-reveal>
+                <h3>Pesan tiket</h3>
+                <p>Isi form, pilih zona dan jumlah tiket. Maksimal {{ $maxPerOrder }} tiket per pendaftaran.</p>
+            </li>
+            <li class="step" data-reveal>
+                <h3>Cek email</h3>
+                <p>E-tiket berisi kode unik langsung dikirim ke email yang kamu isi.</p>
+            </li>
+            <li class="step" data-reveal>
+                <h3>Tunjukkan di gate</h3>
+                <p>Tunjukkan kode tiket bersama kartu identitas di pintu masuk.</p>
+            </li>
+        </ol>
+    </section>
+
+    <section class="section cta-final">
+        <h2 class="section-title" data-reveal>Sampai jumpa<br>saat senja</h2>
+        <a class="btn" href="#ticket-form" data-reveal data-magnetic>Pesan tiket sekarang</a>
+    </section>
+@endsection
+
 @push('scripts')
 <script>
     const form    = document.getElementById('ticket-form');
