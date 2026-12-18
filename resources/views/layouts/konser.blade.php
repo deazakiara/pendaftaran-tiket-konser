@@ -133,7 +133,16 @@
             --notch: 14px;
             display: block;
             margin: 0;
-            filter: drop-shadow(0 28px 48px rgba(12, 8, 32, .5));
+        }
+        /* bayangan tiket (box-shadow di belakang, lebih ringan daripada filter drop-shadow) */
+        .ticket::before {
+            content: "";
+            position: absolute;
+            z-index: -1;
+            inset: 24px 18px 0;
+            border-radius: 22px;
+            box-shadow: 0 28px 60px rgba(12, 8, 32, .55);
+            pointer-events: none;
         }
         .ticket-main,
         .ticket-stub {
@@ -461,10 +470,10 @@
         /* lapisan efek di belakang konten, tidak bisa diklik */
         .fx-layer { position: fixed; inset: 0; pointer-events: none; }
         .page > .beams { position: absolute; z-index: 1; overflow: hidden; }
-        #sparks { z-index: 2; width: 100vw; height: 100vh; }
+        #sparks { z-index: 2; width: 100vw; height: 100vh; transition: opacity .5s; }
 
-        /* lampu sorot dari atas panggung */
-        .beams { mix-blend-mode: screen; }
+        /* lampu sorot dari atas panggung
+           (tanpa filter blur / blend supaya ringan: tepi lembut dibuat dari mask yang digambar sekali) */
         .beam {
             position: absolute;
             top: -12vh;
@@ -475,8 +484,20 @@
             rotate: var(--r, 0deg);
             background: linear-gradient(180deg, var(--c) 0%, transparent 78%);
             clip-path: polygon(46% 0, 54% 0, 100% 100%, 0 100%);
-            opacity: .55;
-            filter: blur(6px);
+            -webkit-mask-image: linear-gradient(90deg, transparent 8%, #000 38%, #000 62%, transparent 92%);
+                    mask-image: linear-gradient(90deg, transparent 8%, #000 38%, #000 62%, transparent 92%);
+            opacity: .5;
+            will-change: transform, opacity;
+        }
+        /* layar lebar: versi gambar (dibuat JS sekali), lebih ringan daripada clip-path/mask di area besar.
+           Di layar HP versi clip-path justru lebih ringan, jadi gambar hanya dipakai di layar lebar. */
+        @media (min-width: 861px) {
+            .beam.is-img {
+                clip-path: none;
+                -webkit-mask-image: none;
+                        mask-image: none;
+                background: var(--img) center / 100% 100% no-repeat;
+            }
         }
         .beam:nth-child(1) { --x: 12%; --c: rgba(255, 138, 61, .55); --r: 18deg; }
         .beam:nth-child(2) { --x: 34%; --c: rgba(255, 92, 168, .42); --r: 7deg; }
@@ -484,12 +505,22 @@
         .beam:nth-child(4) { --x: 84%; --c: rgba(255, 196, 120, .5); --r: -17deg; }
 
         /* cahaya yang mengikuti cursor */
-        .spot {
+        /* lingkaran cahaya digeser dengan transform (tidak menggambar ulang seluruh layar) */
+        .fx-layer.spot {
             z-index: 2;
-            mix-blend-mode: screen;
-            background: radial-gradient(520px circle at var(--mx, 50%) var(--my, 30%), rgba(255, 160, 100, .16), transparent 62%);
+            inset: auto;
+            top: -520px; left: -520px;
+            width: 1040px; height: 1040px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(255, 160, 100, .13), transparent 62%);
+            opacity: 0;
             transition: opacity .4s;
+            will-change: transform;
         }
+        .fx-layer.spot.is-on { opacity: 1; }
+
+        /* mode ringan (perangkat lemah / hemat data): efek berat dimatikan */
+        .fx-lite #sparks, .fx-lite .spot { display: none; }
 
         /* lingkaran cursor (cursor asli tetap tampil) */
         .cursor-ring {
