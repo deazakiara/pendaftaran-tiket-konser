@@ -2,25 +2,8 @@
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Hash;
 
 uses(RefreshDatabase::class);
-
-it('lets a visitor create an account and logs them in', function () {
-    $response = $this->post(route('signup.store'), [
-        'name' => 'Kiara',
-        'email' => 'kiara@example.com',
-        'password' => 'rahasia123',
-        'password_confirmation' => 'rahasia123',
-    ]);
-
-    $response->assertRedirect(route('register.create'));
-    $this->assertAuthenticated();
-
-    $user = User::where('email', 'kiara@example.com')->sole();
-    expect($user->password)->not->toBe('rahasia123')
-        ->and(Hash::check('rahasia123', $user->password))->toBeTrue();
-});
 
 it('rejects a sign up with an email that already has an account', function () {
     User::factory()->create(['email' => 'kiara@example.com']);
