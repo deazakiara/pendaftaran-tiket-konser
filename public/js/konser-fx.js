@@ -26,6 +26,18 @@
     var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
+    // Mode ringan: perangkat dengan RAM/CPU kecil atau mode hemat data
+    var nav = navigator, conn = nav.connection || {};
+    var lite = !!conn.saveData ||
+        (nav.deviceMemory && nav.deviceMemory <= 3) ||
+        (nav.hardwareConcurrency && nav.hardwareConcurrency <= 4);
+    if (lite) root.classList.add('fx-lite');
+
+    // Animasi yang berulang terus di area hero; dijeda saat hero tidak terlihat
+    var heroLoops = [];
+    var heroVisible = true;
+    function loop(anim) { heroLoops.push(anim); return anim; }
+
     function $(s, c) { return (c || document).querySelector(s); }
     function $$(s, c) { return Array.prototype.slice.call((c || document).querySelectorAll(s)); }
     function rand(a, b) { return a + Math.random() * (b - a); }
@@ -41,7 +53,10 @@
     function buildCrowd() {
         var host = $('.crowd');
         if (!host) return;
-        var W = 1400, H = 220, out = [];
+        var W = 1400, H = 220;
+        // penonton dibagi ke 8 kelompok; yang dianimasikan kelompoknya, bukan tiap orang (jauh lebih ringan)
+        var groups = [[], [], [], [], [], [], [], []];
+        var armCount = 0;
 
         function person(cx, cy, r, rowClass, armSide, phone) {
             var g = '<g class="fan ' + rowClass + '">';
@@ -52,7 +67,9 @@
             if (armSide) {
                 var sx = cx + armSide * r * 1.05, sy = cy + r * 1.3;
                 var hx = sx + armSide * r * rand(.2, .9), hy = cy - r * rand(2.4, 3.4);
-                g += '<g class="arm" style="transform-origin:' + sx + 'px ' + sy + 'px">';
+                // hanya sebagian tangan yang melambai
+                var waving = armCount++ % 2 === 0;
+                g += '<g class="arm' + (waving ? ' wave' : '') + '" style="transform-origin:' + sx + 'px ' + sy + 'px">';
                 g += '<line x1="' + sx + '" y1="' + sy + '" x2="' + hx + '" y2="' + hy + '" stroke-width="' + (r * .55) + '" stroke-linecap="round" class="limb"/>';
                 g += '<circle cx="' + hx + '" cy="' + hy + '" r="' + (r * .38) + '"/>';
                 if (phone) g += '<rect class="phone" x="' + (hx - r * .3) + '" y="' + (hy - r * 1.15) + '" width="' + (r * .6) + '" height="' + (r * .95) + '" rx="2"/>';
@@ -61,47 +78,50 @@
             return g + '</g>';
         }
 
+        var i = 0;
         for (var x = -10; x < W + 30; x += 30 + seeded() * 14) {
             var arm = seeded() < .35 ? (seeded() < .5 ? -1 : 1) : 0;
-            out.push(person(x, 122 + seeded() * 14, 11 + seeded() * 3, 'row-back', arm, arm && seeded() < .35));
+            groups[i++ % 4].push(person(x, 122 + seeded() * 14, 11 + seeded() * 3, 'row-back', arm, arm && seeded() < .35));
         }
+        i = 0;
         for (var x2 = 0; x2 < W + 40; x2 += 44 + seeded() * 18) {
             var arm2 = seeded() < .3 ? (seeded() < .5 ? -1 : 1) : 0;
-            out.push(person(x2, 158 + seeded() * 12, 17 + seeded() * 4, 'row-front', arm2, arm2 && seeded() < .3));
+            groups[4 + i++ % 4].push(person(x2, 158 + seeded() * 12, 17 + seeded() * 4, 'row-front', arm2, arm2 && seeded() < .3));
         }
 
         host.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMax slice" focusable="false">' +
-            '<style>.row-back .limb{stroke:#241B45}.row-front .limb{stroke:#15122A}</style>' + out.join('') + '</svg>';
+            '<style>.row-back .limb{stroke:#241B45}.row-front .limb{stroke:#15122A}</style>' +
+            groups.map(function (g) { return '<g class="fan-group">' + g.join('') + '</g>'; }).join('') + '</svg>';
 
-        if (reduce) return;
-        // penonton bergoyang mengikuti "beat"
-        $$('.fan', host).forEach(function (fan) {
-            animate(fan, {
-                y: [0, -rand(3, 8)],
-                duration: rand(360, 520),
-                delay: rand(0, 600),
+        if (reduce || lite) return;
+        // penonton bergoyang mengikuti "beat" (per kelompok, temponya beda-beda)
+        $$('.fan-group', host).forEach(function (group, gi) {
+            loop(animate(group, {
+                y: [0, gi < 4 ? -4 : -7],
+                duration: 420 + (gi % 4) * 45,
+                delay: (gi % 4) * 110,
                 ease: 'inOut(2)',
                 alternate: true,
                 loop: true,
-            });
+            }));
         });
-        $$('.arm', host).forEach(function (arm) {
-            animate(arm, {
+        $$('.arm.wave', host).forEach(function (arm) {
+            loop(animate(arm, {
                 rotate: [rand(-14, -4), rand(4, 14)],
                 duration: rand(700, 1100),
                 ease: 'inOut(2)',
                 alternate: true,
                 loop: true,
-            });
+            }));
         });
         // cahaya layar HP berkedip
-        animate($$('.phone', host), {
+        loop(animate($$('.phone', host), {
             opacity: [1, .55],
             duration: 900,
             delay: stagger(140),
             alternate: true,
             loop: true,
-        });
+        }));
     }
 
     /* ---------- 2. Intro ---------- */
@@ -146,23 +166,48 @@
     /* ---------- 3. Lampu sorot ---------- */
     function beams() {
         var wrap = $('.beams');
-        if (!wrap || reduce) return;
+        if (!wrap) return;
+        // gambar tiap sinar sekali ke canvas, lalu dipakai sebagai background (tanpa clip-path/mask tiap frame)
+        $$('.beam', wrap).forEach(function (beam) {
+            var color = getComputedStyle(beam).getPropertyValue('--c').trim();
+            if (!color) return;
+            var c = document.createElement('canvas');
+            c.width = 240; c.height = 640;
+            var g = c.getContext('2d');
+            var v = g.createLinearGradient(0, 0, 0, c.height);
+            v.addColorStop(0, color);
+            v.addColorStop(.78, 'rgba(0,0,0,0)');
+            g.fillStyle = v;
+            g.beginPath();
+            g.moveTo(c.width * .46, 0); g.lineTo(c.width * .54, 0);
+            g.lineTo(c.width, c.height); g.lineTo(0, c.height);
+            g.closePath(); g.fill();
+            g.globalCompositeOperation = 'destination-in';
+            var h = g.createLinearGradient(0, 0, c.width, 0);
+            h.addColorStop(.08, 'rgba(0,0,0,0)'); h.addColorStop(.38, '#000');
+            h.addColorStop(.62, '#000'); h.addColorStop(.92, 'rgba(0,0,0,0)');
+            g.fillStyle = h;
+            g.fillRect(0, 0, c.width, c.height);
+            beam.style.setProperty('--img', 'url(' + c.toDataURL() + ')');
+            beam.classList.add('is-img');
+        });
+        if (reduce || lite) return;
         $$('.beam', wrap).forEach(function (beam, i) {
-            animate(beam, {
+            loop(animate(beam, {
                 rotate: [i % 2 ? 9 : -9, i % 2 ? -9 : 9],
                 duration: rand(3200, 5200),
                 ease: 'inOut(2)',
                 alternate: true,
                 loop: true,
-            });
-            animate(beam, {
-                opacity: [.28, .7],
+            }));
+            loop(animate(beam, {
+                opacity: [.28, .65],
                 duration: rand(900, 1800),
                 delay: rand(0, 800),
                 ease: 'inOut(3)',
                 alternate: true,
                 loop: true,
-            });
+            }));
         });
         if (finePointer) {
             var follow = createAnimatable(wrap, { x: 1400, ease: 'out(3)' });
@@ -176,10 +221,7 @@
     function cursor() {
         var spot = $('.spot');
         var ring = $('.cursor-ring');
-        if (!finePointer || reduce) {
-            if (spot) spot.style.opacity = '0';
-            return;
-        }
+        if (!finePointer || reduce) return;
         var ringMove = createAnimatable(ring, { x: { duration: 380 }, y: { duration: 380 }, ease: 'out(3)' });
         var mx = 0, my = 0, queued = false;
 
@@ -187,11 +229,11 @@
             mx = e.clientX; my = e.clientY;
             ringMove.x(mx).y(my);
             ring.classList.add('is-on');
-            if (!queued) {
+            if (!queued && spot) {
                 queued = true;
                 requestAnimationFrame(function () {
-                    spot.style.setProperty('--mx', mx + 'px');
-                    spot.style.setProperty('--my', my + 'px');
+                    spot.style.transform = 'translate3d(' + mx + 'px,' + my + 'px,0)';
+                    spot.classList.add('is-on');
                     queued = false;
                 });
             }
@@ -209,17 +251,32 @@
     /* ---------- 5. Partikel cahaya ---------- */
     function sparks() {
         var canvas = $('#sparks');
-        if (!canvas || reduce) { if (canvas) canvas.remove(); return; }
+        if (!canvas || reduce || lite) { if (canvas) canvas.remove(); return; }
         var ctx = canvas.getContext('2d');
-        var dpr = Math.min(window.devicePixelRatio || 1, 2);
-        var W = 0, H = 0, parts = [], mouse = { x: -999, y: -999 }, running = true;
+        var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+        var W = 0, H = 0, parts = [], mouse = { x: -999, y: -999 }, running = false;
         var colors = ['255,190,130', '255,138,61', '255,120,180', '200,170,255', '255,230,180'];
+
+        // tiap warna digambar sekali ke gambar kecil (sprite), lalu tinggal ditempel tiap frame
+        var sprites = colors.map(function (c) {
+            var s = document.createElement('canvas'), size = 32;
+            s.width = s.height = size;
+            var g = s.getContext('2d');
+            var grad = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+            grad.addColorStop(0, 'rgba(' + c + ',1)');
+            grad.addColorStop(.12, 'rgba(' + c + ',.9)');
+            grad.addColorStop(.3, 'rgba(' + c + ',.18)');
+            grad.addColorStop(1, 'rgba(' + c + ',0)');
+            g.fillStyle = grad;
+            g.fillRect(0, 0, size, size);
+            return s;
+        });
 
         function resize() {
             W = window.innerWidth; H = window.innerHeight;
             canvas.width = W * dpr; canvas.height = H * dpr;
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-            var n = W < 700 ? 28 : 64;
+            var n = W < 700 ? 22 : 46;
             while (parts.length < n) parts.push(spawn(true));
             parts.length = n;
         }
@@ -231,7 +288,7 @@
                 vy: -rand(.15, .55),
                 vx: rand(-.15, .15),
                 tw: rand(0, Math.PI * 2),
-                c: colors[(Math.random() * colors.length) | 0],
+                c: (Math.random() * colors.length) | 0,
             };
         }
         function tick() {
@@ -246,22 +303,26 @@
                 p.y += p.vy;
                 p.tw += .03;
                 if (p.y < -10 || p.x < -20 || p.x > W + 20) parts[i] = spawn(false);
-                var a = .45 + Math.sin(p.tw * 2) * .35;
-                ctx.fillStyle = 'rgba(' + p.c + ',' + (a * .18) + ')';
-                ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 4, 0, 6.283); ctx.fill();
-                ctx.fillStyle = 'rgba(' + p.c + ',' + a + ')';
-                ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.283); ctx.fill();
+                var size = p.r * 8;
+                ctx.globalAlpha = .45 + Math.sin(p.tw * 2) * .35;
+                ctx.drawImage(sprites[p.c], p.x - size / 2, p.y - size / 2, size, size);
             }
+            ctx.globalAlpha = 1;
             requestAnimationFrame(tick);
+        }
+        // partikel hanya jalan saat tab aktif DAN area hero terlihat
+        function sync() {
+            var should = !document.hidden && heroVisible;
+            canvas.style.opacity = heroVisible ? '' : '0';
+            if (should && !running) { running = true; requestAnimationFrame(tick); }
+            else if (!should) running = false;
         }
         window.addEventListener('resize', resize);
         window.addEventListener('pointermove', function (e) { mouse.x = e.clientX; mouse.y = e.clientY; }, { passive: true });
-        document.addEventListener('visibilitychange', function () {
-            running = !document.hidden;
-            if (running) requestAnimationFrame(tick);
-        });
+        document.addEventListener('visibilitychange', sync);
+        document.addEventListener('konser:hero', sync);
         resize();
-        requestAnimationFrame(tick);
+        sync();
     }
 
     /* ---------- 6. Efek scroll ---------- */
@@ -294,8 +355,22 @@
 
         // marquee: lebih cepat & miring saat di-scroll
         if (tracks.length && !reduce) {
-            var boost = 0;
-            (function loop() {
+            var boost = 0, marqueeOn = false, marqueeRunning = false;
+            // hanya bergerak saat strip marquee terlihat di layar
+            if ('IntersectionObserver' in window) {
+                var seen = new Set();
+                var io = new IntersectionObserver(function (entries) {
+                    entries.forEach(function (e) { if (e.isIntersecting) seen.add(e.target); else seen.delete(e.target); });
+                    marqueeOn = seen.size > 0;
+                    if (marqueeOn && !marqueeRunning) { marqueeRunning = true; requestAnimationFrame(marqueeTick); }
+                });
+                $$('.marquee').forEach(function (m) { io.observe(m); });
+            } else {
+                marqueeOn = marqueeRunning = true;
+                requestAnimationFrame(marqueeTick);
+            }
+            function marqueeTick() {
+                if (!marqueeOn || document.hidden) { marqueeRunning = false; return; }
                 boost += (clamp(velocity * .25, -18, 18) - boost) * .12;
                 velocity *= .8;
                 tracks.forEach(function (t) {
@@ -304,8 +379,11 @@
                     if (t.x > 0) t.x -= t.half;
                     t.el.style.transform = 'translate3d(' + t.x.toFixed(2) + 'px,0,0) skewX(' + (-boost * .6).toFixed(2) + 'deg)';
                 });
-                requestAnimationFrame(loop);
-            })();
+                requestAnimationFrame(marqueeTick);
+            }
+            document.addEventListener('visibilitychange', function () {
+                if (!document.hidden && marqueeOn && !marqueeRunning) { marqueeRunning = true; requestAnimationFrame(marqueeTick); }
+            });
         }
 
         // konten muncul satu per satu saat masuk layar
@@ -387,13 +465,13 @@
 
         // equalizer di label "Live"
         $$('.eq i').forEach(function (bar, i) {
-            animate(bar, {
+            loop(animate(bar, {
                 scaleY: [.25, 1, .45, .85, .3],
                 duration: rand(800, 1300),
                 delay: i * 90,
                 ease: 'inOut(2)',
                 loop: true,
-            });
+            }));
         });
 
         // total harga "memantul" saat berubah
@@ -443,6 +521,17 @@
     safe(scrollFx);
     safe(interactive);
     safe(zonePicker);
+
+    /* ---------- Jeda animasi hero saat tidak terlihat ---------- */
+    safe(function () {
+        var hero = $('.page');
+        if (!hero || !('IntersectionObserver' in window)) return;
+        new IntersectionObserver(function (entries) {
+            heroVisible = entries[0].isIntersecting;
+            heroLoops.forEach(function (a) { if (heroVisible) a.resume(); else a.pause(); });
+            document.dispatchEvent(new Event('konser:hero'));
+        }).observe(hero);
+    });
 
     // jaga-jaga: pastikan konten tidak pernah tersembunyi kalau ada efek yang gagal
     setTimeout(function () {
