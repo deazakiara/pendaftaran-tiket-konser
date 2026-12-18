@@ -388,6 +388,28 @@
         .btn-danger:hover { background: #FBEBEE; }
         .empty { margin: 20px 0 0; color: var(--muted); }
         .btn + .btn { margin-top: 10px; }
+        .ticket-stub form { margin: 10px 0 0; }
+
+        /* indikator kekuatan password: 3 balok, warnanya ikut level */
+        .strength { margin-top: 8px; }
+        .strength-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+        .strength-bar span { height: 6px; border-radius: 3px; background: var(--line); transition: background .2s; }
+        .strength-label { margin: 6px 0 0; font-size: .875rem; font-weight: 600; min-height: 1.3em; }
+        .strength[data-level="1"] .strength-bar span:nth-child(-n+1) { background: var(--error); }
+        .strength[data-level="2"] .strength-bar span:nth-child(-n+2) { background: #E89B1A; }
+        .strength[data-level="3"] .strength-bar span:nth-child(-n+3) { background: #2E9E5B; }
+        .strength[data-level="1"] .strength-label { color: var(--error); }
+        .strength[data-level="2"] .strength-label { color: #9A6200; }
+        .strength[data-level="3"] .strength-label { color: #1F7A44; }
+
+        /* kolom kode verifikasi 6 digit */
+        input.code-input {
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 1.75rem;
+            font-weight: 700;
+            letter-spacing: .5em;
+            text-align: center;
+        }
         .notice code {
             display: block;
             margin-top: 8px;
