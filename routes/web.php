@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\GoogleAuthController;
+use App\Http\Controllers\LiveController;
 use App\Http\Controllers\RegistrationController;
 use Illuminate\Support\Facades\Route;
 
@@ -43,4 +44,11 @@ Route::middleware('auth')->group(function () {
 
     // Batalkan tiket (Delete)
     Route::delete('/tiket/{registration}', [RegistrationController::class, 'destroy'])->name('tickets.destroy');
+
+    // Data realtime (hanya baca), dipanggil browser tiap beberapa detik
+    Route::middleware('throttle:150,1')->prefix('live')->name('live.')->group(function () {
+        Route::get('/stats', [LiveController::class, 'stats'])->name('stats');
+        Route::get('/tiket-saya', [LiveController::class, 'tickets'])->name('tickets');
+        Route::get('/tiket/{registration}', [LiveController::class, 'ticket'])->name('ticket');
+    });
 });
